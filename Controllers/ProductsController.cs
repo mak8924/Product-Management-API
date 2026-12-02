@@ -15,17 +15,27 @@ namespace API.Controllers
     {
         private readonly AppDbContext _context;
 
-        // استقبال سياق قاعدة البيانات
         public ProductsController(AppDbContext context)
         {
             _context = context;
         }
 
-        // عرض جميع المنتجات
+        // عرض جميع المنتجات مع اسم القسم
         [HttpGet]
         public async Task<IActionResult> GetAllProducts()
         {
-            var products = await _context.Products.ToListAsync();
+            var products = await _context.Products
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Name,
+                    p.Description,
+                    p.Price,
+                    p.StockQuantity,
+                    p.CategoryId,
+                    CategoryName = p.Category.Name
+                })
+                .ToListAsync();
 
             return Ok(products);
         }
@@ -34,36 +44,79 @@ namespace API.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetProductById(int id)
         {
-            var product = await _context.Products.FindAsync(id);
+            var product = await _context.Products
+                .Include(p => p.Category)
+                .FirstOrDefaultAsync(p => p.Id == id);
 
             if (product == null)
             {
                 return NotFound(new { message = "Product not found." });
             }
 
-            return Ok(product);
+            return Ok(new
+            {
+                product.Id,
+                product.Name,
+                product.Description,
+                product.Price,
+                product.StockQuantity,
+                product.CategoryId,
+                Category = product.Category == null ? null : new
+                {
+                    product.Category.Id,
+                    product.Category.Name
+                }
+            });
         }
 
         // إضافة منتج جديد
         [HttpPost]
         public async Task<IActionResult> CreateProduct(ProductDto productDto)
         {
+            var categoryExists = await _context.Categories
+                .AnyAsync(c => c.Id == productDto.CategoryId);
+
+            if (!categoryExists)
+            {
+                return BadRequest(new { message = "Category not found." });
+            }
+
             var product = new Product
             {
                 Name = productDto.Name,
                 Description = productDto.Description,
                 Price = productDto.Price,
-                StockQuantity = productDto.StockQuantity
+                StockQuantity = productDto.StockQuantity,
+                CategoryId = productDto.CategoryId
             };
 
             _context.Products.Add(product);
 
             await _context.SaveChangesAsync();
 
+            var result = await _context.Products
+                .Include(p => p.Category)
+                .Where(p => p.Id == product.Id)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Name,
+                    p.Description,
+                    p.Price,
+                    p.StockQuantity,
+                    p.CategoryId,
+                    Category = p.Category == null ? null : new
+                    {
+                        p.Category.Id,
+                        p.Category.Name
+                    }
+                })
+                .FirstAsync();
+
             return CreatedAtAction(
                 nameof(GetProductById),
                 new { id = product.Id },
-                product);
+                result);
         }
 
         // تعديل بيانات منتج
@@ -79,14 +132,42 @@ namespace API.Controllers
                 return NotFound(new { message = "Product not found." });
             }
 
+            var categoryExists = await _context.Categories
+                .AnyAsync(c => c.Id == productDto.CategoryId);
+
+            if (!categoryExists)
+            {
+                return BadRequest(new { message = "Category not found." });
+            }
+
             product.Name = productDto.Name;
             product.Description = productDto.Description;
             product.Price = productDto.Price;
             product.StockQuantity = productDto.StockQuantity;
+            product.CategoryId = productDto.CategoryId;
 
             await _context.SaveChangesAsync();
 
-            return Ok(product);
+            var result = await _context.Products
+                .Include(p => p.Category)
+                .Where(p => p.Id == product.Id)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.Name,
+                    p.Description,
+                    p.Price,
+                    p.StockQuantity,
+                    p.CategoryId,
+                    Category = p.Category == null ? null : new
+                    {
+                        p.Category.Id,
+                        p.Category.Name
+                    }
+                })
+                .FirstAsync();
+
+            return Ok(result);
         }
 
         // حذف منتج

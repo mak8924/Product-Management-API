@@ -21,5 +21,9 @@ namespace API.DTOs
         // الكمية المتوفرة في المخزون
         [Range(0, int.MaxValue)]
         public int StockQuantity { get; set; }
+
+        // رقم القسم الذي ينتمي إليه المنتج
+        [Range(1, int.MaxValue)]
+        public int CategoryId { get; set; }
     }
 }

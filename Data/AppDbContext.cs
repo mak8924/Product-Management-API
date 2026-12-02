@@ -16,6 +16,9 @@ namespace API.Data
         // يمثل جدول المنتجات في قاعدة البيانات
         public DbSet<Product> Products { get; set; }
 
+        // يمثل جدول الأقسام في قاعدة البيانات
+        public DbSet<Category> Categories { get; set; }
+
         // إعدادات إضافية لتحديد أنواع ودقة أعمدة قاعدة البيانات
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -26,6 +29,13 @@ namespace API.Data
             builder.Entity<Product>()
                 .Property(p => p.Price)
                 .HasPrecision(18, 2);
+            
+            // تعريف العلاقة: القسم الواحد يحتوي على عدة منتجات
+            builder.Entity<Category>()
+                .HasMany(c => c.Products)
+                .WithOne(p => p.Category)
+                .HasForeignKey(p => p.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }
