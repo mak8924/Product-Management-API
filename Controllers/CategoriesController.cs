@@ -1,4 +1,3 @@
-
 using API.Data;
 using API.DTOs;
 using API.Models;
@@ -26,6 +25,7 @@ namespace API.Controllers
         public async Task<IActionResult> GetAllCategories()
         {
             var categories = await _context.Categories
+                .OrderBy(c => c.Id)
                 .ToListAsync();
 
             return Ok(categories);
@@ -51,9 +51,22 @@ namespace API.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateCategory(CategoryDto categoryDto)
         {
+            var normalizedName = categoryDto.Name.Trim().ToLower();
+
+            var exists = await _context.Categories
+                .AnyAsync(c => c.Name.Trim().ToLower() == normalizedName);
+
+            if (exists)
+            {
+                return Conflict(new
+                {
+                    message = "A category with this name already exists."
+                });
+            }
+
             var category = new Category
             {
-                Name = categoryDto.Name
+                Name = categoryDto.Name.Trim()
             };
 
             _context.Categories.Add(category);
@@ -76,10 +89,39 @@ namespace API.Controllers
 
             if (category == null)
             {
-                return NotFound(new { message = "Category not found." });
+                return NotFound(new
+                {
+                    message = "Category not found."
+                });
             }
 
-            category.Name = categoryDto.Name;
+            var newName = categoryDto.Name.Trim();
+
+            // إذا لم يتغير الاسم، لا نحتاج إلى فحص التكرار أو التحديث
+            if (string.Equals(
+                category.Name.Trim(),
+                newName,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return Ok(category);
+            }
+
+            // التحقق من عدم وجود قسم آخر بالاسم الجديد
+            var normalizedName = newName.ToLower();
+
+            var exists = await _context.Categories.AnyAsync(c =>
+                c.Id != id &&
+                c.Name.Trim().ToLower() == normalizedName);
+
+            if (exists)
+            {
+                return Conflict(new
+                {
+                    message = "A category with this name already exists."
+                });
+            }
+
+            category.Name = newName;
 
             await _context.SaveChangesAsync();
 
