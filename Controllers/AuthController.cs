@@ -91,7 +91,8 @@ namespace API.Controllers
             return Ok(new
             {
                 message = "Login successful.",
-                token = token
+                token = token,
+                userName = user.UserName
             });
         }
     }
