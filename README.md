@@ -2,9 +2,11 @@
 
 ## Project Overview
 
-A secure ASP.NET Core Web API for product management, featuring user registration, authentication, JWT-based authorization, and complete CRUD operations.
+A secure and RESTful ASP.NET Core Web API for managing products and categories.
 
-The application uses Entity Framework Core and Microsoft SQL Server for database management, with ASP.NET Core Identity for user authentication.
+The API provides user registration and authentication using ASP.NET Core Identity and JWT (JSON Web Tokens). It also supports complete CRUD operations for products and categories, with a relationship between products and their assigned categories.
+
+The application uses Entity Framework Core with Microsoft SQL Server for database management and is deployed online using RunASP.
 
 ## Technologies Used
 
@@ -16,6 +18,7 @@ The application uses Entity Framework Core and Microsoft SQL Server for database
 - JWT Authentication
 - Swagger / OpenAPI
 - Git and GitHub
+- RunASP Hosting
 
 ## Features
 
@@ -25,11 +28,12 @@ The application uses Entity Framework Core and Microsoft SQL Server for database
 - User login.
 - Password validation using ASP.NET Core Identity.
 - JWT token generation.
-- Protected API endpoints using JWT authentication.
+- JWT-based authentication.
+- Protected API endpoints.
 
 ### 2. Product Management
 
-The API provides complete CRUD functionality:
+The API provides complete CRUD functionality for products.
 
 | HTTP Method | Endpoint | Description |
 |---|---|---|
@@ -39,23 +43,36 @@ The API provides complete CRUD functionality:
 | PUT | `/api/Products/{id}` | Update an existing product |
 | DELETE | `/api/Products/{id}` | Delete a product |
 
-All product endpoints require JWT authentication.
+Products are associated with categories through a product-category relationship.
 
-### 3. Authentication Endpoints
+### 3. Category Management
+
+The API provides CRUD operations for managing product categories.
+
+| HTTP Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/Categories` | Retrieve all categories |
+| GET | `/api/Categories/{id}` | Retrieve a category by ID |
+| POST | `/api/Categories` | Create a new category |
+| PUT | `/api/Categories/{id}` | Update an existing category |
+| DELETE | `/api/Categories/{id}` | Delete a category |
+
+### 4. Authentication Endpoints
 
 | HTTP Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/Auth/register` | Register a new user |
 | POST | `/api/Auth/login` | Authenticate a user and generate a JWT token |
 
-### 4. Database Integration
+### 5. Database Integration
 
 - Microsoft SQL Server integration.
 - Entity Framework Core for database operations.
 - Code-First database development.
 - EF Core Migrations.
 - ASP.NET Core Identity database tables.
-- Products database table.
+- Products and Categories database tables.
+- Product-category relationship.
 
 ## Project Structure
 
@@ -64,31 +81,41 @@ API/
 │
 ├── Controllers/
 │   ├── AuthController.cs
+│   ├── CategoriesController.cs
 │   └── ProductsController.cs
 │
 ├── Data/
 │   ├── AppDbContext.cs
 │   └── Migrations/
+│       ├── InitialCreate.cs
+│       ├── InitialCreate.Designer.cs
+│       ├── AddCategoriesAndProductRelationship.cs
+│       ├── AddCategoriesAndProductRelationship.Designer.cs
+│       └── AppDbContextModelSnapshot.cs
 │
 ├── DTOs/
+│   ├── CategoryDto.cs
 │   ├── LoginDto.cs
-│   ├── RegisterDto.cs
-│   └── ProductDto.cs
+│   ├── ProductDto.cs
+│   └── RegisterDto.cs
 │
 ├── Models/
 │   ├── ApplicationUser.cs
+│   ├── Category.cs
 │   └── Product.cs
 │
 ├── Services/
 │   ├── ITokenService.cs
 │   └── TokenService.cs
 │
-├── Settings/
-│
 ├── Properties/
+│   └── launchSettings.json
+│
 ├── Program.cs
 ├── API.csproj
+├── API.http
 ├── appsettings.json
+├── appsettings.Development.json
 ├── .gitignore
 └── README.md
 ```
@@ -120,11 +147,13 @@ dotnet restore
 
 ### 3. Install Entity Framework Core CLI
 
+Install the EF Core command-line tool:
+
 ```powershell
 dotnet tool install --global dotnet-ef --version 10.0.15
 ```
 
-If the tool is already installed, update it when necessary:
+If it is already installed, update it when necessary:
 
 ```powershell
 dotnet tool update --global dotnet-ef --version 10.0.15
@@ -183,13 +212,13 @@ dotnet user-secrets set "Jwt:Audience" "Assignment5.Client"
 
 ### 5. Apply Database Migrations
 
-After configuring the database connection:
+After configuring the database connection, run:
 
 ```powershell
 dotnet ef database update
 ```
 
-This applies the existing EF Core migrations to the configured SQL Server database.
+This applies the existing EF Core migrations to the configured SQL Server database and creates the required tables.
 
 ### 6. Run the Application
 
@@ -197,28 +226,31 @@ This applies the existing EF Core migrations to the configured SQL Server databa
 dotnet run
 ```
 
-Open the Swagger interface using the local URL displayed in the terminal, for example:
+Open the Swagger interface using the local URL displayed in the terminal:
 
 ```text
-https://localhost:YOUR_PORT/swagger
+https://localhost:<PORT>/swagger
 ```
 
-Replace `YOUR_PORT` with the port displayed when the application starts.
+Replace `<PORT>` with the port displayed when the application starts.
 
 ## Authentication and Authorization
 
 To test the API using Swagger:
 
-1. Register a new account using `/api/Auth/register`.
-2. Log in using `/api/Auth/login`.
-3. Copy the generated JWT token.
-4. Click the **Authorize** button in Swagger.
-5. Enter the JWT token.
-6. Execute the protected Products endpoints.
+1. Open the Swagger interface.
+2. Register a new account using `/api/Auth/register`.
+3. Log in using `/api/Auth/login`.
+4. Copy the generated JWT token.
+5. Click the **Authorize** button in Swagger.
+6. Enter the JWT token.
+7. Execute the protected Products and Categories endpoints.
+
+Requests without a valid authentication token are rejected with an HTTP `401 Unauthorized` response for protected endpoints.
 
 ## Testing
 
-The following functionality has been tested successfully in the local development environment:
+The following functionality has been tested successfully through the Swagger interface:
 
 - User registration.
 - User login and JWT token generation.
@@ -228,28 +260,41 @@ The following functionality has been tested successfully in the local developmen
 - Creating products.
 - Updating products.
 - Deleting products.
+- Retrieving categories.
+- Creating, updating, and deleting categories.
+- Product-category relationship.
 - Rejecting unauthenticated requests with `401 Unauthorized`.
 
 ## Deployment
 
-The application is successfully deployed and hosted on MonsterASP.NET.
+The application is successfully deployed and hosted on **RunASP**.
 
 **Live API Documentation (Swagger):**
 
-http://products-api.runasp.net/swagger
+https://products-api.runasp.net/swagger
 
-**Hosting Provider:** MonsterASP.NET
+**API Base URL:**
+
+https://products-api.runasp.net/api
+
+**Hosting Provider:** RunASP
 
 **Deployment Type:** ASP.NET Core Web API (.NET 10)
+
+**Database:** Microsoft SQL Server
 
 ## Project Status
 
 - Local development: Completed.
 - Database integration: Completed.
 - Authentication and authorization: Tested successfully.
-- CRUD operations: Tested successfully.
+- Product CRUD operations: Tested successfully.
+- Category CRUD operations: Tested successfully.
+- Product-category relationship: Implemented.
+- Swagger documentation: Available online.
 - Online deployment: Completed.
 
 ## Author
 
 Developed by [mak8924](https://github.com/mak8924)
+
